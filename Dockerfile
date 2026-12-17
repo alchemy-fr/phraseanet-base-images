@@ -1,8 +1,11 @@
 #########################################################################
-# Phraseanet base image: PHP 8.5 + media binaries
+# Phraseanet base image: PHP 8.5.14 + media binaries
 #########################################################################
 
-FROM php:8.5-fpm-trixie AS phraseanet-base
+# Pinned PHP patch version: bump it here to rebuild on a newer PHP release
+ARG PHP_VERSION=8.5.14
+
+FROM php:${PHP_VERSION}-fpm-trixie AS phraseanet-base
 
 ARG FFMPEG_VERSION=7.1.2
 
