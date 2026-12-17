@@ -43,8 +43,12 @@ RUN sed -i 's/^Components: main$/Components: main contrib non-free/' /etc/apt/so
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# unoconv is archived upstream: LibreOffice 26.8 removed unohelper.absolutize, use
+# uno.absolutize (available in every LibreOffice version) instead
 RUN curl -fsSL --retry 5 -o /usr/local/bin/unoconv https://raw.githubusercontent.com/unoconv/unoconv/0.9.0/unoconv \
     && sed -i '1s|.*|#!/usr/bin/python3|' /usr/local/bin/unoconv \
+    && sed -i 's/unohelper\.absolutize(/uno.absolutize(/g' /usr/local/bin/unoconv \
+    && ! grep -q 'unohelper\.absolutize' /usr/local/bin/unoconv \
     && chmod +x /usr/local/bin/unoconv
 
 # MP4Box (gpac) is not packaged in Debian trixie
