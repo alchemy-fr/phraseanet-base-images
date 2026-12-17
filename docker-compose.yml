@@ -3,4 +3,4 @@ services:
     build:
       context: .
       target: phraseanet-base
-    image: local/phraseanet-base:php8.5-fpm-trixie
+    image: local/phraseanet-base:php8.5.14-fpm-trixie
