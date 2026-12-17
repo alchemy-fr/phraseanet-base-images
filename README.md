@@ -17,7 +17,7 @@ The PHP patch version is pinned by the `PHP_VERSION` build argument of the `Dock
 Phraseanet pins the base image in its `Dockerfile`:
 
 ```Dockerfile
-ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.1
+ARG PHRASEANET_BASE_IMAGE=alchemyfr/phraseanet-base:2.0.2
 FROM ${PHRASEANET_BASE_IMAGE} AS phraseanet-base
 ```
 
