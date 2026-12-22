@@ -3,9 +3,24 @@ name: Build and push image
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Docker Hub tag to copy to the GitHub Container Registry (e.g. 2.0.2)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  DOCKER_HUB_IMAGE: docker.io/alchemyfr/phraseanet-base
+  GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/phraseanet-base
 
 jobs:
   build-and-push:
+    if: github.event_name == 'release'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out the repo
@@ -17,6 +32,13 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_TOKEN }}
 
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@f4ef78c080cd8ba55a85445d5b36e214a81df20a
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226
 
       - name: build image and push
@@ -24,4 +46,31 @@ jobs:
         with:
           context: .
           push: true
-          tags: docker.io/alchemyfr/phraseanet-base:${{  github.ref_name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ${{ env.DOCKER_HUB_IMAGE }}:${{ github.ref_name }}
+            ${{ env.GHCR_IMAGE }}:${{ github.ref_name }}
+
+  copy-to-ghcr:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::invalid tag: $TAG"; exit 1; }
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@f4ef78c080cd8ba55a85445d5b36e214a81df20a
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226
+
+      - name: Copy the image from Docker Hub
+        env:
+          TAG: ${{ inputs.tag }}
+        run: docker buildx imagetools create --tag "$GHCR_IMAGE:$TAG" "$DOCKER_HUB_IMAGE:$TAG"
